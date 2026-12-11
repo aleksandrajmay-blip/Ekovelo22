@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>NOVA Shop — веб-интерфейс бота</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#050508;
+  --tx:#ffffff;
+  --mu:rgba(255,255,255,0.6);
+  --ac:#ff2a75;
+  --ac2:#ff7ab6;
+  --glass-bg:rgba(255,255,255,0.05);
+  --glass-border:rgba(255,255,255,0.1);
+  --glass-blur:blur(24px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;color:var(--tx);font:15px/1.45 'Inter',system-ui,sans-serif;padding-bottom:90px;
+  background: 
+    radial-gradient(circle at 15% 10%, rgba(255, 42, 117, 0.15), transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(138, 43, 226, 0.15), transparent 40%),
+    #050508;
+  background-attachment:fixed;
+  overflow-x:hidden;
+}
+header{
+  position:sticky;top:0;z-index:5;display:flex;flex-direction:column;align-items:center;padding:12px 16px;
+  background:rgba(5,5,8,0.6);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  border-bottom:1px solid var(--glass-border);
+}
+#logo{font-weight:800;font-size:16px;cursor:pointer;user-select:none;transition:transform .2s;letter-spacing:0.5px}
+#logo:active{transform:scale(.95)}
+#sub{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+
+#app { animation: fadeIn .3s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+main{padding:16px;max-width:760px;margin:auto}
+h2{margin:28px 0 16px;font-size:18px;font-weight:800;display:flex;align-items:center;letter-spacing:-0.5px}
+h2 a{margin-left:auto;font-size:13px;color:var(--ac2);font-weight:600;cursor:pointer;background:rgba(255,122,182,0.1);padding:4px 10px;border-radius:12px}
+
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.stack{display:grid;gap:12px}
+
+/* Стеклянные карточки */
+.card{
+  background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:24px;padding:14px;
+  backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  box-shadow:0 8px 32px rgba(0,0,0,0.3);position:relative;display:flex;flex-direction:column;
+  transition:transform .2s, background .2s;
+}
+.card:hover{transform:translateY(-2px);background:rgba(255,255,255,0.08)}
+.card h3{margin:0 0 6px;font-size:15px;font-weight:700}.card p{margin:0 0 12px;color:var(--mu);font-size:13px;flex:1;line-height:1.4}
+.ph{position:relative;height:130px;border-radius:16px;margin-bottom:12px;background:linear-gradient(135deg,rgba(255,42,117,0.2),rgba(138,43,226,0.2));background-size:cover;background-position:center;border:1px solid rgba(255,255,255,0.05);overflow:hidden}
+.pr{font-weight:800;font-size:16px;color:var(--ac2)}
+
+button{
+  background:linear-gradient(135deg,var(--ac),#b620e0);color:#fff;border:0;border-radius:14px;padding:12px 18px;
+  font:inherit;font-weight:700;cursor:pointer;box-shadow:0 4px 15px rgba(255,42,117,0.3);transition:transform .1s, box-shadow .2s;
+}
+button:active{transform:scale(.96);box-shadow:0 2px 5px rgba(255,42,117,0.3)}
+button.g{background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);box-shadow:none;color:#fff;backdrop-filter:blur(10px)}
+button.g:active{background:rgba(255,255,255,0.1)}
+button.w{width:100%;margin-top:10px}
+.card .row button,.rt button{padding:8px 14px;font-size:13px}
+
+/* Hero */
+.hero{position:relative;overflow:hidden;border-radius:28px;padding:24px;background:linear-gradient(160deg,rgba(255,42,117,0.15),rgba(138,43,226,0.1));border:1px solid var(--glass-border);box-shadow:0 12px 40px rgba(0,0,0,0.4);backdrop-filter:var(--glass-blur)}
+.hero:before{content:"";position:absolute;right:-40px;bottom:-60px;width:250px;height:250px;background:radial-gradient(circle,rgba(255,42,117,0.3),transparent 60%)}
+.hero small{position:relative;display:block;font-size:11px;letter-spacing:2px;color:var(--ac2);font-weight:800;margin-bottom:10px;text-transform:uppercase}
+.hero h1{position:relative;font-size:26px;line-height:1.15;font-weight:800;margin:0 0 12px;letter-spacing:-0.5px}
+.hero p{position:relative;margin:0 0 20px;font-size:13px;color:var(--mu);line-height:1.5}
+.pill{position:relative;border-radius:30px;padding:12px 24px;font-size:14px}
+
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.feat b{display:block;margin-bottom:6px;font-size:14px}
+.tag{font-size:12px;color:var(--mu);line-height:1.4}
+
+/* Навигация (Glass) */
+nav{
+  position:fixed;bottom:0;left:0;right:0;display:flex;z-index:10;
+  background:rgba(5,5,8,0.6);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  border-top:1px solid var(--glass-border);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+nav a{flex:1;text-align:center;padding:10px 2px 12px;font-size:11px;color:var(--mu);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;transition:all .2s}
+nav a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+nav a.on{color:var(--ac2);font-weight:700}
+nav a.on svg{transform:translateY(-2px);filter:drop-shadow(0 0 8px rgba(255,122,182,0.6))}
+
+/* Поля ввода (Glass) */
+input,textarea,select{
+  width:100%;background:rgba(0,0,0,0.3);color:var(--tx);border:1px solid var(--glass-border);
+  border-radius:14px;padding:12px;font:inherit;margin:6px 0;transition:border-color .2s, background .2s;
+}
+input:focus,textarea:focus{outline:none;border-color:var(--ac2);background:rgba(0,0,0,0.5)}
+
+/* Модалки (Glass) */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:flex-end;justify-content:center;z-index:20;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.modal.on{display:flex;animation:fadeIn .2s}
+.sheet{
+  background:rgba(20,20,25,0.85);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:32px 32px 0 0;padding:24px;
+  border:1px solid var(--glass-border);border-bottom:none;animation:slideUp .3s cubic-bezier(.16,1,.3,1);
+  box-shadow:0 -10px 40px rgba(0,0,0,0.5);
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.line{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--glass-border)}
+.req{background:rgba(0,0,0,0.4);border:1px solid var(--glass-border);border-radius:18px;padding:16px;display:grid;gap:6px}
+.req .tag{margin-top:10px;letter-spacing:1px;font-size:10px;color:var(--mu)}.req b{font-size:16px;word-break:break-all}
+.warn{background:rgba(255,42,117,0.1);border:1px solid rgba(255,42,117,0.3);border-radius:16px;padding:14px;margin:10px 0;color:#ffd9e8;font-size:13px;line-height:1.5}
+
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:rgba(255,255,255,0.1);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:12px 24px;border-radius:30px;font-size:13px;font-weight:600;display:none;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,0.5);animation:toastIn .3s}
+@keyframes toastIn { from { transform: translate(-50%, 20px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+
+/* Бейджи (Glass) */
+.badge{position:absolute;top:12px;right:12px;font-size:11px;padding:5px 12px;border-radius:20px;font-weight:800;z-index:2;box-shadow:0 4px 10px rgba(0,0,0,0.4);animation:popIn .3s;backdrop-filter:blur(10px)}
+@keyframes popIn { from { transform: scale(.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.badge-vip{background:linear-gradient(135deg,#ffd700,#ff8c00);color:#000;border:1px solid #ffeb3b;text-shadow:0 1px 1px rgba(255,255,255,0.5);box-shadow:0 0 20px rgba(255,215,0,0.6);animation:goldPulse 2s infinite}
+@keyframes goldPulse {0%{box-shadow:0 0 10px rgba(255,215,0,0.4)}50%{box-shadow:0 0 25px rgba(255,215,0,0.8)}100%{box-shadow:0 0 10px rgba(255,215,0,0.4)}}
+.badge-new{background:rgba(46,204,113,0.8);color:#fff;border:1px solid #55efc4}
+.badge-hit{background:rgba(230,126,34,0.8);color:#fff;border:1px solid #f39c12}
+.badge-good{background:rgba(255,42,117,0.8);color:#fff;border:1px solid var(--ac2)}
+
+/* Тарифы (Glass) */
+.tariffs-container { display: flex; flex-direction: column; gap: 16px; }
+.premium-card{
+  background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));border:1px solid var(--glass-border);
+  border-radius:24px;padding:24px;backdrop-filter:var(--glass-blur);box-shadow:0 12px 30px rgba(0,0,0,0.3);
+  position:relative;transition:transform .2s, background .2s;
+}
+.premium-card:hover{transform:translateY(-3px);background:rgba(255,255,255,0.08)}
+.premium-card.is-vip {
+  background: linear-gradient(180deg, rgba(255,42,117,0.15), rgba(255,42,117,0.03));
+  border-color: rgba(255,42,117,0.4);
+  box-shadow: 0 8px 30px rgba(255,42,117,0.2);
+  animation: vipPulse 3s infinite alternate;
+}
+@keyframes vipPulse {
+  0% { box-shadow: 0 8px 30px rgba(255,42,117,0.2); }
+  100% { box-shadow: 0 8px 40px rgba(255,42,117,0.4); }
+}
+.premium-badge{display:inline-block;font-size:11px;padding:5px 12px;border-radius:20px;background:rgba(255,122,182,0.15);border:1px solid rgba(255,122,182,0.3);color:var(--ac2);font-weight:800;margin-bottom:12px;letter-spacing:0.5px;text-transform:uppercase}
+.premium-name{margin:0 0 6px;font-size:16px;font-weight:600;color:var(--mu)}
+.premium-cost{font-size:36px;font-weight:800;color:#fff;margin-bottom:20px;line-height:1}
+.premium-list{list-style:none;padding:0;margin:0 0 24px;display:flex;flex-direction:column;gap:14px}
+.premium-list li{display:flex;align-items:center;gap:12px;font-size:14px;color:rgba(255,255,255,0.8);line-height:1.4}
+.premium-list li svg{width:18px;height:18px;fill:var(--ac2);flex-shrink:0}
+.premium-btn{background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);color:#fff;font-size:15px;font-weight:700;padding:16px;border-radius:16px;width:100%;box-shadow:none;transition:background .2s}
+.premium-btn:hover{background:rgba(255,255,255,0.1)}
+
+/* Отзывы */
+.rev-card{background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:20px;padding:18px;margin-bottom:12px;backdrop-filter:var(--glass-blur);transition:transform .2s}
+.rev-card:hover{transform:translateX(4px)}
+.rev-header{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.rev-avatar{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;justify-content:center;align-items:center;color:var(--mu);border:1px solid var(--glass-border)}
+.rev-avatar svg{width:26px;height:26px;fill:currentColor}
+
+/* Админка */
+.tabs{display:flex;gap:6px;margin-bottom:20px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1;background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);box-shadow:none;color:var(--mu);padding:12px;font-size:13px;font-weight:600;white-space:nowrap;border-radius:14px}
+.tabs button.on{background:var(--ac);border-color:var(--ac);color:#fff;box-shadow:0 4px 15px rgba(255,42,117,0.4)}
+.editor{background:rgba(0,0,0,0.2);border:1px solid var(--glass-border);border-radius:18px;padding:14px;margin:10px 0;display:grid;gap:10px}
+
+/* Экран оплаты */
+.pay-screen{background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:28px;padding:24px;margin-bottom:16px;backdrop-filter:var(--glass-blur)}
+.pay-title{font-size:20px;font-weight:800;color:#fff;margin-bottom:20px;letter-spacing:-0.5px}
+.pay-method{display:flex;align-items:center;gap:16px;background:rgba(0,0,0,0.3);border:1px solid var(--glass-border);border-radius:20px;padding:18px;margin-bottom:14px;cursor:pointer;transition:background 0.2s, transform 0.1s}
+.pay-method:active{background:rgba(255,255,255,0.08);transform:scale(.98)}
+.pay-icon{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pay-icon.crypto{background:linear-gradient(135deg,#ff2a75,#b620e0);box-shadow:0 6px 20px rgba(255,42,117,0.4)}
+.pay-icon.crypto svg{fill:#fff;width:26px;height:26px}
+.pay-icon.rub{background:rgba(255,255,255,0.1);border:1px solid var(--glass-border)}
+.pay-icon.rub svg{stroke:var(--ac2);width:26px;height:26px}
+.pay-text h4{margin:0 0 4px;font-size:16px;font-weight:700;color:#fff}
+.pay-text p{margin:0;font-size:13px;color:var(--mu)}
+
+/* Корзина в профиле */
+.cart-btn-profile{
+  background:linear-gradient(160deg, rgba(255,42,117,0.15), rgba(138,43,226,0.1));border:1px solid var(--glass-border);
+  border-radius:24px;padding:24px;display:flex;align-items:center;justify-content:space-between;
+  width:100%;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,0.3);color:#fff;transition:transform .2s;
+  backdrop-filter:var(--glass-blur);
+}
+.cart-btn-profile:active{transform:scale(.98)}
+.cart-btn-profile h3{margin:0 0 6px;font-size:18px;font-weight:800}
+.cart-btn-profile p{margin:0;font-size:13px;color:var(--mu)}
+.cart-count-circle{background:var(--ac);color:#fff;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;box-shadow:0 4px 15px rgba(255,42,117,0.4)}
+
+/* Оформление заказа */
+.checkout-block{background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);border-radius:24px;padding:24px;margin-top:16px;backdrop-filter:var(--glass-blur)}
+.checkout-title{font-size:22px;font-weight:800;color:#fff;margin:0 0 24px;letter-spacing:-0.5px}
+.checkout-item{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.checkout-item-info h4{margin:0 0 4px;font-size:16px;font-weight:700;color:#fff}
+.checkout-item-info p{margin:0;font-size:14px;color:var(--mu)}
+.checkout-item-actions{display:flex;align-items:center;gap:12px}
+.btn-details{background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);color:#fff;padding:8px 16px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:none;backdrop-filter:blur(10px)}
+.btn-close-circle{background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);color:var(--mu);width:34px;height:34px;border-radius:50%;display:flex;justify-content:center;align-items:center;padding:0;box-shadow:none;font-size:16px;backdrop-filter:blur(10px)}
+.checkout-total-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;padding-top:12px;border-top:1px solid var(--glass-border)}
+.checkout-total-row span:first-child{font-size:18px;font-weight:800;color:#fff}
+.checkout-total-row span:last-child{font-size:20px;font-weight:800;color:var(--ac2)}
+.btn-checkout-submit{background:linear-gradient(135deg,var(--ac),#b620e0);color:#fff;font-size:16px;font-weight:800;width:100%;padding:18px;border-radius:16px;box-shadow:0 8px 25px rgba(255,42,117,0.4);margin-bottom:14px}
+.btn-continue-shopping{background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);color:#fff;font-size:15px;font-weight:700;width:100%;padding:16px;border-radius:16px;box-shadow:none;backdrop-filter:blur(10px)}
+
+/* Плашка на фото */
+.photo-tag {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.2);
+  padding: 6px 14px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #fff;
+  z-index: 5;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap">
+</head>
+<body>
+
+<header>
+  <div id="logo">NOVA Shop</div>
+  <div id="sub">мини-приложение</div>
+</header>
+
+<main id="app"></main>
+<nav id="nav"></nav>
+<div class="modal" id="m"><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const ADMIN_PIN = "1234";
+const SUPPORT_LINK = "https://t.me/your_support"; // <-- ЗАМЕНИТЕ НА СВОЙ
+
+const ICONS={
+ home:'<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>',
+ cat:'<svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+ tar:'<svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 13L2 9z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg>',
+ rev:'<svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+ pro:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>',
+ check:'<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+ user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>',
+ warn:'<svg viewBox="0 0 24 24" fill="none" stroke="#ff2a75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+ btc:'<svg viewBox="0 0 24 24"><path d="M11.7 4.6c2.6-.5 4.9.7 5.3 2.9.4 2.1-.9 3.7-3.3 4.2H7.9l2.5-6.9h1.3v-.2zm-2.2 6h2.6c1.7 0 2.8-.8 2.5-2.1-.3-1.2-1.4-1.6-3-1.4H10l-.5 3.5zm-1.1 5.8h-2.1l2.5-6.9h2.1l-2.5 6.9zm2.5-5.5h1.3c1.5 0 2.5.6 2.2 1.8-.2 1-1.1 1.3-2.4 1.3h-1.5l.4-3.1z"/></svg>',
+ rub:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4h6a4 4 0 0 1 0 8H7"/><path d="M4 12h10"/></svg>'
+};
+const TABS=[["home","Главная",ICONS.home],["cat","Каталог",ICONS.cat],["tar","Тарифы",ICONS.tar],["rev","Отзывы",ICONS.rev],["pro","Профиль",ICONS.pro]];
+const DB_NAME="nova-db.json";
+
+const def={
+  name:"NOVA Shop",card:"",rcp:"",bank:"",wallet:"",cryptoOn:false,cart:[],
+  heroTag:"PREMIUM CLUB", heroTitle:"Премиальный каталог.<br>Удобные гаджеты.", heroDesc:"Подборка цифровых товаров и гаджетов с быстрой выдачей.", heroBtn:"Смотреть каталог →",
+  guarantees:[
+    {id:1, t:"Гарантии", d:"Возврат или замена, если товар не подошёл"},
+    {id:2, t:"Конфиденциальность", d:"Ваши данные не передаются третьим лицам"},
+    {id:3, t:"Качественный сервис", d:"Поддержка отвечает быстро"},
+    {id:4, t:"Премиальный каталог", d:"И удобные гаджеты"}
+  ],
+  items:[
+    {id:1,n:"Премиум-подписка",d:"Доступ к закрытому контенту",extra:"Полный доступ ко всем материалам",p:490,img:"1",folder:"item1",photoTag:"Приват коллекция",badge:"VIP"},
+    {id:2,n:"Игровой аккаунт",d:"Готов к игре, выдача сразу",extra:"Аккаунт с редкими скинами",p:1290,img:"2",folder:"item2",photoTag:"Приват коллекция",badge:"Новинка"},
+    {id:3,n:"Умная колонка",d:"Гаджет с голосовым помощником",extra:"Управление умным домом",p:3990,img:"3",folder:"item3",photoTag:"",badge:"Хит"},
+    {id:4,n:"Набор гаджетов",d:"Зарядка, кабель и держатель",extra:"Всё для комфортной работы",p:890,img:"4",folder:"item4",photoTag:"Приват коллекция",badge:""}
+  ],
+  tariffs:[
+    {id:1,n:"Старт",d:"1 материал из каталога",p:299,img:"5",badge:"",features:["1 материал из каталога","Мгновенный доступ после оплаты"]},
+    {id:2,n:"Стандарт",d:"5 материалов из каталога",p:990,img:"6",badge:"Выгодно",features:["5 материалов из каталога","Мгновенный доступ после оплаты"]},
+    {id:3,n:"Максимум",d:"Безлимитный доступ",p:2490,img:"7",badge:"VIP",features:["Безлимитный доступ","Приоритетная поддержка 24/7","Мгновенный доступ после оплаты"]}
+  ],
+  reviews:[
+    {u:"Алексей",t:"Всё пришло мгновенно, поддержка отвечает быстро.",s:5},
+    {u:"Мария",t:"Удобный каталог, оплатила картой за минуту.",s:5},
+    {u:"Игорь",t:"Хорошие цены и гарантия, рекомендую.",s:4}
+  ],
+  orders:[]
+};
+
+let S;
+try { S = JSON.parse(localStorage.getItem("nova") || "null"); } catch(e){}
+S = Object.assign({}, def, S || {});
+if(!S.guarantees) S.guarantees = def.guarantees;
+S.tariffs.forEach(t => { if(!t.features) t.features = ["Мгновенный доступ после оплаты"]; if(t.badge === undefined) t.badge = ""; });
+S.items.forEach(i => { 
+  if(i.badge === undefined) i.badge = ""; 
+  if(i.extra === undefined) i.extra = ""; 
+  if(i.folder === undefined) i.folder = ""; 
+  if(i.photoTag === undefined) i.photoTag = ""; 
+});
+
+const save = () => { try { localStorage.setItem("nova", JSON.stringify(S)); } catch(e){} };
+
+const tg = window.Telegram && Telegram.WebApp; if(tg){ tg.ready(); tg.expand(); }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const P = (k,id) => (k=="i" ? S.items : S.tariffs).find(a => a.id == id);
+
+const getImg = (x) => {
+  if(x.folder) return `images/${x.folder}/1.jpg`;
+  return `images/${x.img}.jpg`;
+};
+
+function getBadge(badge) {
+  if(!badge) return "";
+  let cls = "badge-good";
+  if(badge === "VIP") cls = "badge-vip";
+  else if(badge === "Новинка") cls = "badge-new";
+  else if(badge === "Хит") cls = "badge-hit";
+  return `<div class="badge ${cls}">${esc(badge)}</div>`;
+}
+
+let tab="home", pend=null, adminTab="settings", isCheckoutMode=false;
+let slideTimer = null;
+let currentSlide = 0;
+let touchStartX = 0;
+
+function toast(t){ const e=$("#toast"); e.textContent=t; e.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display="none",2000); }
+
+function item(x,k){
+  return `<div class="card">
+    ${getBadge(x.badge)}
+    <div class="ph" style="background-image:url('${getImg(x)}');aspect-ratio:1;height:auto;">
+      ${x.photoTag ? `<div class="photo-tag">${esc(x.photoTag)}</div>` : ''}
+    </div>
+    <h3>${esc(x.n)}</h3>
+    <p>${esc(x.d)}</p>
+    <div class="row">
+      <span class="pr">${x.p} ₽</span>
+      <div style="display:flex;gap:8px">
+        <button class="g" onclick="openItem('${k}',${x.id})">Подробнее</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function openItem(k, id) {
+  const x = P(k, id);
+  if(!x) return;
+  
+  openM(`<div style="text-align:center;padding:40px;color:var(--mu)">Загрузка фото...</div>`);
+
+  if(!x.folder) {
+    const img = `images/${x.img}.jpg`;
+    showItemModal(x, k, [img]);
+    return;
+  }
+
+  let foundImages = [];
+  let checked = 0;
+  const maxPhotos = 10;
+
+  for(let i = 1; i <= maxPhotos; i++) {
+    const imgUrl = `images/${x.folder}/${i}.jpg`;
+    const img = new Image();
+    
+    img.onload = () => {
+      foundImages.push(imgUrl);
+      checked++;
+      if(checked === maxPhotos) finishLoad();
+    };
+    img.onerror = () => {
+      checked++;
+      if(checked === maxPhotos) finishLoad();
+    };
+    img.src = imgUrl;
+  }
+
+  function finishLoad() {
+    foundImages.sort((a,b) => {
+      const numA = parseInt(a.match(/(\d+)\.jpg/)[1]);
+      const numB = parseInt(b.match(/(\d+)\.jpg/)[1]);
+      return numA - numB;
+    });
+
+    if(foundImages.length === 0) {
+      foundImages = ['images/1.jpg']; 
+    }
+
+    showItemModal(x, k, foundImages);
+  }
+}
+
+function showItemModal(x, k, images) {
+  currentSlide = 0;
+  if(slideTimer) clearInterval(slideTimer);
+
+  openM(`
+    <div style="position:relative;margin:-24px -24px 20px;overflow:hidden;border-radius:32px 32px 0 0;background:#000">
+      ${getBadge(x.badge)}
+      ${x.photoTag ? `<div class="photo-tag" style="z-index:10">${esc(x.photoTag)}</div>` : ''}
+      
+      <div id="slider-container" style="position:relative;width:100%;height:350px;touch-action:pan-y;">
+        ${images.map((src, i) => `
+          <div class="slide" data-idx="${i}" style="position:absolute;inset:0;background:url('${src}') center/contain no-repeat;transition:opacity 0.5s;opacity:${i===0?1:0};pointer-events:none"></div>
+        `).join("")}
+      </div>
+      
+      ${images.length > 1 ? `
+      <div id="slider-dots" style="position:absolute;bottom:16px;left:0;right:0;display:flex;justify-content:center;gap:8px;z-index:10">
+        ${images.map((_, i) => `<div class="dot" style="width:8px;height:8px;border-radius:50%;background:${i===0?'#fff':'rgba(255,255,255,0.3)'};transition:background 0.3s"></div>`).join("")}
+      </div>` : ''}
+    </div>
+    
+    <h3 style="margin:0 0 10px;font-size:24px;font-weight:800">${esc(x.n)}</h3>
+    <p style="margin:0 0 12px;color:var(--mu);font-size:15px;line-height:1.5">${esc(x.d)}</p>
+    ${x.extra ? `<p style="margin:0 0 20px;color:#fff;font-size:14px;line-height:1.5;background:rgba(255,255,255,0.05);padding:12px;border-radius:12px;border:1px solid var(--glass-border)">${esc(x.extra)}</p>` : ''}
+    
+    <div class="row" style="margin-bottom:20px">
+      <span style="font-size:32px;font-weight:800;color:var(--ac2)">${x.p} ₽</span>
+    </div>
+    <button class="w" onclick="add('${k}',${x.id});closeM();">Купить сейчас</button>
+    <button class="w g" onclick="add('${k}',${x.id});closeM();go('pro');">Добавить в корзину</button>
+    <button class="w g" onclick="closeM()">Закрыть</button>
+  `);
+
+  if(images.length > 1) {
+    const container = $("#slider-container");
+    
+    const goToSlide = (idx) => {
+      const slides = container.querySelectorAll('.slide');
+      const dots = $("#slider-dots").querySelectorAll('.dot');
+      slides.forEach((s, i) => s.style.opacity = i === idx ? '1' : '0');
+      dots.forEach((d, i) => d.style.background = i === idx ? '#fff' : 'rgba(255,255,255,0.3)');
+      currentSlide = idx;
+    };
+
+    slideTimer = setInterval(() => {
+      let next = (currentSlide + 1) % images.length;
+      goToSlide(next);
+    }, 2000);
+
+    const handleStart = (e) => { touchStartX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX; clearInterval(slideTimer); };
+    const handleEnd = (e) => {
+      const endX = e.type.includes('mouse') ? e.clientX : e.changedTouches[0].clientX;
+      const diff = touchStartX - endX;
+      if(Math.abs(diff) > 40) {
+        if(diff > 0) goToSlide((currentSlide + 1) % images.length);
+        else goToSlide((currentSlide - 1 + images.length) % images.length);
+      }
+      slideTimer = setInterval(() => goToSlide((currentSlide + 1) % images.length), 2000);
+    };
+
+    container.addEventListener('touchstart', handleStart, {passive:true});
+    container.addEventListener('touchend', handleEnd, {passive:true});
+    container.addEventListener('mousedown', handleStart);
+    container.addEventListener('mouseup', handleEnd);
+  }
+}
+
+function tar(x){
+  const badgeHtml = x.badge ? `<span class="premium-badge">${esc(x.badge)}</span>` : '';
+  const featuresHtml = (x.features||[]).map(f => `<li>${ICONS.check} ${esc(f)}</li>`).join("");
+  const isVip = x.badge === "VIP" ? "is-vip" : "";
+  
+  return `<div class="premium-card ${isVip}">
+    ${badgeHtml}
+    <h3 class="premium-name">${esc(x.n)}</h3>
+    <div class="premium-cost">${x.p} ₽</div>
+    <ul class="premium-list">${featuresHtml}</ul>
+    <button class="premium-btn" onclick="add('t',${x.id})">Выбрать пакет</button>
+  </div>`;
+}
+
+function revs(l){
+  return l.map(r=>`<div class="rev-card"><div class="rev-header"><div class="rev-avatar">${ICONS.user}</div><b style="font-size:15px">${esc(r.u)}</b><span class="tag" style="margin-left:auto;color:var(--ac2);font-weight:700">${r.s} / 5</span></div><p style="margin:0;font-size:14px">${esc(r.t)}</p></div>`).join("");
+}
+
+function render(){
+  $("#logo").textContent = S.name;
+  $("#nav").innerHTML = TABS.map(t=>`<a class="${t[0]==tab?"on":""}" onclick="go('${t[0]}')">${t[2]}<span>${t[1]}</span></a>`).join("");
+  
+  let h="";
+  if(tab=="home"){
+    const rnd=[...S.items].sort(()=>Math.random()-.5).slice(0,4);
+    
+    h=`<div class="hero">
+      <small>${esc(S.heroTag)}</small>
+      <h1>${S.heroTitle}</h1>
+      <p>${esc(S.heroDesc)}</p>
+      <button class="pill" onclick="go('cat')">${esc(S.heroBtn)}</button>
+    </div>
+    <h2>Каталог товаров <a onclick="go('cat')">Все</a></h2><div class="grid">${rnd.map(x=>item(x,"i")).join("")}</div>
+    
+    <h2>Пакеты и цены</h2>
+    <div class="tariffs-container">
+    ${S.tariffs.map(t=>{
+      const badgeHtml = t.badge ? `<span class="premium-badge">${esc(t.badge)}</span>` : '';
+      const featuresHtml = (t.features||[]).map(f => `<li>${ICONS.check} ${esc(f)}</li>`).join("");
+      const isVip = t.badge === "VIP" ? "is-vip" : "";
+      return `<div class="premium-card ${isVip}">
+        ${badgeHtml}
+        <h3 class="premium-name">${esc(t.n)}</h3>
+        <div class="premium-cost">${t.p} ₽</div>
+        <ul class="premium-list">${featuresHtml}</ul>
+        <button class="premium-btn" onclick="add('t',${t.id})">Выбрать пакет</button>
+      </div>`;
+    }).join("")}
+    </div>
+    
+    <h2>Наши гарантии</h2>
+    <div class="feat">
+      ${S.guarantees.map(g => `<div class="card"><b>${esc(g.t)}</b><span class="tag">${esc(g.d)}</span></div>`).join("")}
+    </div>
+    
+    <h2>Отзывы пользователей</h2>${revs(S.reviews.slice(0,3))}`;
+  }
+  
+  if(tab=="cat") h=`<h2>Каталог</h2><div class="grid">${S.items.map(x=>item(x,"i")).join("")||'<p class="tag">Пока пусто</p>'}</div>`;
+  
+  if(tab=="tar") h=`<h2>Тарифы</h2><div class="tariffs-container">${S.tariffs.map(tar).join("")||'<p class="tag">Пока пусто</p>'}</div>`;
+  
+  if(tab=="rev"){
+    const isAdmin = sessionStorage.getItem("isAdmin") === "true";
+    h=`<h2>Отзывы</h2>${revs(S.reviews)}`;
+    if(isAdmin){
+      h+=`<div class="card"><b>Оставить отзыв (Админ)</b><input id="ru" placeholder="Ваше имя"><textarea id="rt" placeholder="Текст отзыва"></textarea><select id="rs"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select><button class="w" onclick="addRev()">Отправить</button></div>`;
+    }
+  }
+  
+  if(tab=="pro") {
+    const cartCount = S.cart.length;
+    
+    if (isCheckoutMode) {
+      const L = lines();
+      if(!L.length) { isCheckoutMode = false; render(); return; }
+      
+      h = `<div class="checkout-block">
+        <h3 class="checkout-title">Корзина</h3>
+        ${L.map(o=>`
+          <div class="checkout-item">
+            <div class="checkout-item-info">
+              <h4>${esc(o.x.n)}</h4>
+              <p>${o.x.p} ₽</p>
+            </div>
+            <div class="checkout-item-actions">
+              <button class="btn-details" onclick="openItem('${o.c.k}',${o.c.id})">Подробнее</button>
+              <button class="btn-close-circle" onclick="remove('${o.c.k}',${o.c.id})">✕</button>
+            </div>
+          </div>
+        `).join("")}
+        <div class="checkout-total-row">
+          <span>Итого</span>
+          <span>${total()} ₽</span>
+        </div>
+        <button class="btn-checkout-submit" onclick="checkout()">Оформить заказ</button>
+        <button class="btn-continue-shopping" onclick="isCheckoutMode=false;render()">Продолжить покупки</button>
+      </div>`;
+    } else {
+      h=`<h2>Профиль</h2>
+      <div class="card" style="margin-bottom:16px"><b style="font-size:18px">${esc((tg&&tg.initDataUnsafe.user||{}).first_name||"Гость")}</b><p class="tag" style="margin:6px 0 0">Заказов: ${S.orders.length}</p></div>
+      
+      <button class="cart-btn-profile" onclick="isCheckoutMode=true;render()">
+        <div style="text-align:left">
+          <h3>Корзина</h3>
+          <p>${cartCount ? `Товаров: ${cartCount}` : 'Пусто'}</p>
+        </div>
+        <div class="cart-count-circle">${cartCount}</div>
+      </button>
+
+      <h2>Мои заказы</h2><div class="stack">${S.orders.map(o=>`<div class="card"><div class="row"><b>Заказ ${o.code}</b><span class="pr">${o.p} ₽</span></div><p style="margin:6px 0">${esc(o.n)}</p><span class="tag">${esc(o.m)} · ${esc(o.st)}</span></div>`).join("")||'<p class="tag">Пока пусто</p>'}</div>`;
+    }
+  }
+  
+  $("#app").innerHTML=h;
+}
+
+function go(t){ tab=t; isCheckoutMode=false; render(); scrollTo(0,0); }
+function addRev(){ const u=$("#ru").value.trim(),t=$("#rt").value.trim(); if(!u||!t)return; S.reviews.unshift({u,t,s:+$("#rs").value}); save(); render(); }
+
+function openM(h){ $("#sheet").innerHTML=h; $("#m").classList.add("on"); }
+function closeM(){ 
+  $("#m").classList.remove("on"); 
+  if(slideTimer) { clearInterval(slideTimer); slideTimer = null; }
+}
+$("#m").onclick = e => { if(e.target.id=="m") closeM(); };
+
+function add(k,id){ 
+  const existing = S.cart.find(a=>a.k==k&&a.id==id); 
+  if(existing) { toast("Уже в корзине"); return; }
+  S.cart.push({k,id,q:1}); 
+  save(); render(); toast("Добавлено в корзину"); 
+}
+function lines(){ return S.cart.map(c=>({c,x:P(c.k,c.id)})).filter(o=>o.x); }
+function total(){ return lines().reduce((s,o)=>s+o.x.p*o.c.q,0); }
+function remove(k,id){ S.cart = S.cart.filter(a=>!(a.k==k&&a.id==id)); save(); render(); }
+
+function checkout(){
+  pend = String(Math.floor(100000+Math.random()*900000));
+  openM(`
+    <div class="pay-screen">
+      <div class="pay-title">Способы оплаты</div>
+      
+      <div class="pay-method" onclick="payM('crypto')">
+        <div class="pay-icon crypto">
+          ${ICONS.btc}
+        </div>
+        <div class="pay-text">
+          <h4>Криптовалюта</h4>
+          <p>USDT / TON / BTC</p>
+        </div>
+      </div>
+
+      <div class="pay-method" onclick="payM('card')">
+        <div class="pay-icon rub">
+          ${ICONS.rub}
+        </div>
+        <div class="pay-text">
+          <h4>Российские рубли</h4>
+          <p>Карта МИР</p>
+        </div>
+      </div>
+    </div>
+    <button class="w g" onclick="closeM()">Назад в корзину</button>
+  `);
+}
+
+function fmt(n){ return n.replace(/\s/g,"").replace(/(.{4})/g,"$1 ").trim(); }
+function cp(t){ try{ navigator.clipboard.writeText(t).then(()=>toast("Скопировано"),()=>toast("Выделите и скопируйте вручную")); }catch(e){ toast("Выделите и скопируйте вручную"); } }
+
+function payM(m){
+  const T=total(), ok = m=="card" ? !!S.card : (S.cryptoOn && S.wallet);
+  if(!ok){ 
+    openM(`<h3>${m=="card"?"Оплата картой":"Оплата криптой"}</h3>
+    <div class="warn" style="display:flex;align-items:flex-start;gap:12px">
+      <div style="width:24px;height:24px;flex-shrink:0">${ICONS.warn}</div>
+      <div>
+        <b>Оплата временно недоступна</b><br>
+        К сожалению, ${m=="card"?"оплата картой":"криптовые платежи"} временно не работают. Попробуйте позже, а пока можете оплатить ${m=="card"?"другим способом":"в рублях"}.
+      </div>
+    </div>
+    <button class="w" onclick="${m=="card"?"payM('crypto')":"payM('card')"}">Оплатить ${m=="card"?"криптовалютой":"в рублях"}</button>
+    <button class="w g" onclick="checkout()">Назад</button>`); 
+    return; 
+  }
+  const body = m=="card" ? `<div class="tag">НОМЕР КАРТЫ</div><div class="row"><b>${fmt(S.card)}</b><button class="g" onclick="cp('${S.card}')">Копировать</button></div>${S.rcp?`<div class="tag">ПОЛУЧАТЕЛЬ</div><b>${esc(S.rcp)}</b>`:""}${S.bank?`<div class="tag">БАНК</div><b>${esc(S.bank)}</b>`:""}` : `<div class="tag">АДРЕС КОШЕЛЬКА</div><div class="row"><b>${esc(S.wallet)}</b><button class="g" onclick="cp('${esc(S.wallet)}')">Копировать</button></div>`;
+  openM(`<h3>${m=="card"?"Оплата картой":"Оплата криптой"}</h3><p class="tag">Переведите точную сумму и нажмите «Я оплатил».</p><div class="req">${body}<div class="tag">СУММА</div><b>${T} ₽</b><div class="tag">КОММЕНТАРИЙ К ПЕРЕВОДУ</div><b>Заказ ${pend}</b></div><button class="w" onclick="done('${m}')">Я оплатил</button><button class="w g" onclick="closeM()">Отмена</button>`);
+}
+
+function done(m){ 
+  const L=lines(); 
+  S.orders.unshift({code:pend,n:L.map(o=>o.x.n+" × "+o.c.q).join(", "),p:total(),m:m=="card"?"Карта":"Крипта",st:"Ожидает проверки"}); 
+  S.cart=[]; isCheckoutMode=false; save(); 
+  openM(`
+    <div style="text-align:center;padding:24px 0">
+      <div style="width:72px;height:72px;background:rgba(255,42,117,0.15);border-radius:50%;display:flex;justify-content:center;align-items:center;margin:0 auto 20px;border:1px solid rgba(255,42,117,0.3)">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#ff2a75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+      </div>
+      <h3 style="margin:0 0 12px;font-size:22px">Ваша оплата в процессе</h3>
+      <p class="tag" style="margin:0 0 28px;font-size:14px">Мы проверяем перевод. Если возникнут вопросы, напишите в поддержку.</p>
+      <a href="${SUPPORT_LINK}" target="_blank" style="display:block;text-decoration:none;background:linear-gradient(135deg,var(--ac),#b620e0);color:#fff;padding:16px;border-radius:16px;font-weight:700;box-shadow:0 6px 20px rgba(255,42,117,0.4)">Написать в поддержку</a>
+      <button class="w g" onclick="closeM();go('pro')" style="margin-top:14px">Мои заказы</button>
+    </div>
+  `);
+}
+
+// ===== АДМИНКА =====
+let c=0,ct;
+$("#logo").onclick = () => {
+  c++; clearTimeout(ct); ct=setTimeout(()=>c=0,2000);
+  if(c>=6){
+    c=0;
+    openM(`<h3>Вход в админ-панель</h3><input id="pin" type="password" placeholder="PIN"><button class="w" onclick="if($('#pin').value==ADMIN_PIN){sessionStorage.setItem('isAdmin','true');admin();}else alert('Неверный PIN')">Войти</button>`);
+  }
+};
+
+function admin(){
+  let h = `<h3>⚙️ Админ-панель</h3>
+  <div class="tabs">
+    <button class="${adminTab=='settings'?'on':''}" onclick="adminTab='settings';admin()">Настройки</button>
+    <button class="${adminTab=='content'?'on':''}" onclick="adminTab='content';admin()">Контент</button>
+    <button class="${adminTab=='items'?'on':''}" onclick="adminTab='items';admin()">Товары</button>
+    <button class="${adminTab=='tariffs'?'on':''}" onclick="adminTab='tariffs';admin()">Тарифы</button>
+    <button class="${adminTab=='pay'?'on':''}" onclick="adminTab='pay';admin()">Оплата</button>
+    <button class="${adminTab=='db'?'on':''}" onclick="adminTab='db';admin()">База</button>
+  </div>`;
+
+  if(adminTab=='settings'){
+    h+=`<div class="editor">
+      <b>Название магазина</b>
+      <input id="an" value="${esc(S.name)}" placeholder="Название">
+      <button class="w" onclick="saveSet('name')">Сохранить название</button>
+    </div>
+    <button class="w g" onclick="sessionStorage.removeItem('isAdmin');closeM();render()">Выйти из админки</button>`;
+  }
+
+  if(adminTab=='content'){
+    h+=`<div class="editor">
+      <b>Главный экран (Hero)</b>
+      <input id="ht" value="${esc(S.heroTag)}" placeholder="Метка (PREMIUM CLUB)">
+      <textarea id="h1" placeholder="Заголовок">${esc(S.heroTitle)}</textarea>
+      <textarea id="hd" placeholder="Описание">${esc(S.heroDesc)}</textarea>
+      <input id="hb" value="${esc(S.heroBtn)}" placeholder="Текст кнопки">
+      <button class="w" onclick="saveContent('hero')">Сохранить</button>
+    </div>
+    
+    <h4 style="margin-top:20px">Гарантии</h4>
+    ${S.guarantees.map((g,i)=>`
+      <div class="editor" style="position:relative">
+        <input id="gt_${g.id}" value="${esc(g.t)}" placeholder="Заголовок">
+        <input id="gd_${g.id}" value="${esc(g.d)}" placeholder="Описание">
+        <button class="g" style="position:absolute;top:10px;right:10px;padding:4px 8px;color:#ff4f9a" onclick="delGuar(${g.id})">✕</button>
+        <button class="w" onclick="editGuar(${g.id})">Сохранить</button>
+      </div>
+    `).join("")}
+    <div class="editor">
+      <b>Добавить гарантию</b>
+      <input id="ngt" placeholder="Заголовок">
+      <input id="ngd" placeholder="Описание">
+      <button class="w" onclick="addGuar()">Добавить</button>
+    </div>`;
+  }
+
+  if(adminTab=='pay'){
+    h+=`<div class="editor">
+      <b>Реквизиты для оплаты</b>
+      <input id="ac" inputmode="numeric" placeholder="Номер карты (16-19 цифр)" value="${esc(S.card)}">
+      <input id="ar" placeholder="Получатель" value="${esc(S.rcp)}">
+      <input id="ab" placeholder="Банк" value="${esc(S.bank)}">
+      <input id="aw" placeholder="Крипто-кошелёк" value="${esc(S.wallet)}">
+      <label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="ao" style="width:auto" ${S.cryptoOn?"checked":""}> Крипто-оплата включена</label>
+      <button class="w" onclick="saveSet('pay')">Сохранить реквизиты</button>
+    </div>`;
+  }
+
+  if(adminTab=='items'){
+    h+=`<h4>Товары</h4>`;
+    S.items.forEach(x => {
+      h+=`<div class="editor">
+        <input id="en_${x.id}" value="${esc(x.n)}" placeholder="Название">
+        <textarea id="ed_${x.id}" placeholder="Краткое описание">${esc(x.d)}</textarea>
+        <textarea id="ee_${x.id}" placeholder="Доп. описание (для модалки)">${esc(x.extra || '')}</textarea>
+        <input id="ep_${x.id}" type="number" value="${x.p}" placeholder="Цена ₽">
+        
+        <div class="row" style="align-items:flex-start">
+          <div style="flex:1">
+            <label class="tag">Папка с фото (напр. item1)</label>
+            <input id="ef_${x.id}" value="${esc(x.folder || '')}" placeholder="item1">
+          </div>
+          <div style="flex:1">
+            <label class="tag">Плашка на фото</label>
+            <input id="ept_${x.id}" value="${esc(x.photoTag || '')}" placeholder="Приват коллекция">
+          </div>
+        </div>
+        <label class="tag" style="font-size:10px;margin-top:-4px">Если папка не указана, используется 1 фото из images/X.jpg</label>
+
+        <div class="row">
+          <span class="tag">Префикс:</span>
+          <select id="eb_${x.id}">
+            <option value="" ${x.badge==''?'selected':''}>Без префикса</option>
+            <option value="VIP" ${x.badge=='VIP'?'selected':''}>VIP</option>
+            <option value="Новинка" ${x.badge=='Новинка'?'selected':''}>Новинка</option>
+            <option value="Хит" ${x.badge=='Хит'?'selected':''}>Хит</option>
+            <option value="Выгодно" ${x.badge=='Выгодно'?'selected':''}>Выгодно</option>
+          </select>
+        </div>
+        <div class="row"><button class="g" onclick="editItem(${x.id})">💾 Сохранить</button><button class="g" onclick="del('items',${x.id})">🗑 Удалить</button></div>
+      </div>`;
+    });
+    h+=`<div class="editor"><b>Добавить товар</b>
+      <input id="in" placeholder="Название"><textarea id="id" placeholder="Краткое описание"></textarea>
+      <textarea id="ie" placeholder="Доп. описание (для модалки)"></textarea>
+      <input id="ip" type="number" placeholder="Цена ₽">
+      <div class="row" style="align-items:flex-start">
+        <div style="flex:1">
+          <label class="tag">Папка с фото</label>
+          <input id="ifold" placeholder="item5">
+        </div>
+        <div style="flex:1">
+          <label class="tag">Плашка на фото</label>
+          <input id="itag" placeholder="Приват коллекция">
+        </div>
+      </div>
+      <div class="row">
+        <span class="tag">Префикс:</span>
+        <select id="ib"><option value="">Без префикса</option><option value="VIP">VIP</option><option value="Новинка">Новинка</option><option value="Хит">Хит</option><option value="Выгодно">Выгодно</option></select>
+      </div>
+      <button class="w" onclick="addItem()">➕ Добавить товар</button>
+    </div>`;
+  }
+
+  if(adminTab=='tariffs'){
+    h+=`<h4>Тарифы</h4>`;
+    S.tariffs.forEach(x => {
+      h+=`<div class="editor">
+        <input id="tn_${x.id}" value="${esc(x.n)}" placeholder="Название">
+        <input id="td_${x.id}" value="${esc(x.d)}" placeholder="Краткое описание">
+        <input id="tp_${x.id}" type="number" value="${x.p}" placeholder="Цена ₽">
+        <div class="row">
+          <span class="tag">Бейдж:</span>
+          <select id="tb_${x.id}">
+            <option value="" ${x.badge==''?'selected':''}>Без бейджа</option>
+            <option value="VIP" ${x.badge=='VIP'?'selected':''}>VIP (розовая карточка)</option>
+            <option value="Выгодно" ${x.badge=='Выгодно'?'selected':''}>Выгодно</option>
+            <option value="Хит" ${x.badge=='Хит'?'selected':''}>Хит</option>
+            <option value="Новинка" ${x.badge=='Новинка'?'selected':''}>Новинка</option>
+          </select>
+        </div>
+        <textarea id="tf_${x.id}" placeholder="Преимущества (каждое с новой строки)">${esc((x.features||[]).join("\n"))}</textarea>
+        <div class="row"><button class="g" onclick="editTar(${x.id})">💾 Сохранить</button><button class="g" onclick="del('tariffs',${x.id})">🗑 Удалить</button></div>
+      </div>`;
+    });
+    h+=`<div class="editor"><b>Добавить тариф</b>
+      <input id="tkn" placeholder="Название"><input id="tkd" placeholder="Описание"><input id="tkp" type="number" placeholder="Цена ₽">
+      <div class="row">
+        <span class="tag">Бейдж:</span>
+        <select id="tkb"><option value="">Без бейджа</option><option value="VIP">VIP</option><option value="Выгодно">Выгодно</option><option value="Хит">Хит</option><option value="Новинка">Новинка</option></select>
+      </div>
+      <textarea id="tkf" placeholder="Преимущества (каждое с новой строки)">1 материал из каталога\nМгновенный доступ после оплаты</textarea>
+      <button class="w" onclick="addT()">➕ Добавить тариф</button>
+    </div>`;
+  }
+
+  if(adminTab=='db'){
+    h+=`<div class="editor">
+      <b>База данных (${DB_NAME})</b>
+      <button class="w g" onclick="exportDB()">💾 Экспорт БД в файл</button>
+      <label class="w g" style="display:block;text-align:center;padding:12px;border:1px solid var(--glass-border);border-radius:14px;cursor:pointer;margin-top:10px;background:rgba(255,255,255,0.05)">📂 Импорт из файла<input type="file" accept="application/json" onchange="importDB(event)" hidden></label>
+      <button class="w g" onclick="if(confirm('Сбросить всё?')){localStorage.removeItem('nova');location.reload()}">🗑 Сбросить БД</button>
+    </div>`;
+  }
+
+  h+=`<button class="w g" onclick="closeM()" style="margin-top:20px">Закрыть</button>`;
+  openM(h);
+}
+
+function saveSet(type){
+  if(type=='name'){
+    S.name = $("#an").value.trim() || S.name;
+  } else if(type=='pay'){
+    const cd = $("#ac").value.replace(/\s/g,"");
+    if(cd && !/^\d{16,19}$/.test(cd)){ alert("Номер карты: 16-19 цифр"); return; }
+    S.card = cd; S.rcp = $("#ar").value; S.bank = $("#ab").value; S.wallet = $("#aw").value; S.cryptoOn = $("#ao").checked;
+  }
+  save(); render(); admin(); toast("Сохранено");
+}
+
+function saveContent(type){
+  if(type=='hero'){
+    S.heroTag = $("#ht").value;
+    S.heroTitle = $("#h1").value;
+    S.heroDesc = $("#hd").value;
+    S.heroBtn = $("#hb").value;
+  }
+  save(); render(); admin(); toast("Контент сохранен");
+}
+
+// CRUD Гарантии
+function addGuar(){
+  const t = $("#ngt").value.trim();
+  const d = $("#ngd").value.trim();
+  if(!t) return;
+  S.guarantees.push({id:Date.now(), t, d});
+  save(); render(); admin(); toast("Добавлено");
+}
+function editGuar(id){
+  const g = S.guarantees.find(x=>x.id==id); if(!g) return;
+  g.t = $("#gt_"+id).value;
+  g.d = $("#gd_"+id).value;
+  save(); render(); admin(); toast("Обновлено");
+}
+function delGuar(id){
+  if(!confirm("Удалить?")) return;
+  S.guarantees = S.guarantees.filter(x=>x.id!=id);
+  save(); render(); admin();
+}
+
+function exportDB(){
+  const data = JSON.stringify({...S, exportedAt:new Date().toISOString()}, null, 2);
+  const blob = new Blob([data], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = DB_NAME; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000); toast("БД экспортирована");
+}
+function importDB(e){
+  const f = e.target.files[0]; if(!f)return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if(!d || !Array.isArray(d.items)) throw new Error("Неверный формат БД");
+      S = Object.assign({}, def, d);
+      if(!S.guarantees) S.guarantees = def.guarantees;
+      S.tariffs.forEach(t => { if(!t.features) t.features = ["Мгновенный доступ после оплаты"]; if(t.badge === undefined) t.badge = ""; });
+      S.items.forEach(i => { 
+        if(i.badge === undefined) i.badge = ""; 
+        if(i.extra === undefined) i.extra = ""; 
+        if(i.folder === undefined) i.folder = ""; 
+        if(i.photoTag === undefined) i.photoTag = ""; 
+      });
+      save(); render(); admin(); toast("БД загружена");
+    } catch(err){ alert("Ошибка импорта: "+err.message); }
+  };
+  r.readAsText(f);
+}
+
+function addItem(){
+  const n=$("#in").value.trim(), p=+$("#ip").value;
+  if(!n||!p){ alert("Заполните название и цену"); return; }
+  S.items.push({
+    id:Date.now(), 
+    n, 
+    d:$("#id").value, 
+    extra:$("#ie").value,
+    p, 
+    folder:$("#ifold").value.trim(), 
+    photoTag:$("#itag").value.trim(), 
+    badge:$("#ib").value,
+    img:"1"
+  });
+  save(); render(); admin(); toast("Товар добавлен");
+}
+function editItem(id){
+  const it = S.items.find(x=>x.id==id); if(!it) return;
+  it.n = $("#en_"+id).value.trim() || it.n;
+  it.d = $("#ed_"+id).value;
+  it.extra = $("#ee_"+id).value;
+  it.p = +$("#ep_"+id).value || it.p;
+  it.folder = $("#ef_"+id).value.trim();
+  it.photoTag = $("#ept_"+id).value.trim();
+  it.badge = $("#eb_"+id).value;
+  save(); render(); admin(); toast("Товар обновлён");
+}
+
+function addT(){
+  const n=$("#tkn").value.trim(), p=+$("#tkp").value, badge=$("#tkb").value;
+  const features = $("#tkf").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  if(!n||!p){ alert("Заполните название и цену"); return; }
+  S.tariffs.push({id:Date.now(), n, d:$("#tkd").value, p, badge, features});
+  save(); render(); admin(); toast("Тариф добавлен");
+}
+function editTar(id){
+  const it = S.tariffs.find(x=>x.id==id); if(!it) return;
+  it.n = $("#tn_"+id).value.trim() || it.n;
+  it.d = $("#td_"+id).value;
+  it.p = +$("#tp_"+id).value || it.p;
+  it.badge = $("#tb_"+id).value;
+  it.features = $("#tf_"+id).value.split("\n").map(s=>s.trim()).filter(Boolean);
+  save(); render(); admin(); toast("Тариф обновлён");
+}
+
+function del(k,id){
+  if(!confirm("Удалить?")) return;
+  S[k] = S[k].filter(x=>x.id!=id);
+  S.cart = S.cart.filter(c => !(c.id==id && (k=="items"?c.k=="i":c.k=="t")));
+  save(); render(); admin();
+}
+
+render();
+</script>
+</body>
+</html>
